@@ -1,0 +1,4 @@
+{
+  "app": { "windows": [{ "label": "main", "title": "Hug", "visible": true, "useHttpsScheme": true }] },
+  "bundle": { "targets": "all", "android": { "minSdkVersion": 26 } }
+}

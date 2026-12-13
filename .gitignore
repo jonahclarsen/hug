@@ -1,0 +1,7 @@
+node_modules/
+src-tauri/target/
+src-tauri/gen/
+.wrangler/
+.dev.vars*
+dist/
+.DS_Store

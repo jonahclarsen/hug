@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f7f2df">
+  <title>Hug</title>
+  <link rel="stylesheet" href="hug.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><img src="art/mascot.png" alt=""><span>hug<span class="period">.</span></span></div>
+    <button class="round" id="settings" aria-label="Settings" title="Settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14M9 4v4m6 2v4m-5 2v4"/></svg>
+    </button>
+  </header>
+  <main>
+    <p class="status" id="deviceStatus" role="status"></p>
+    <section id="diary">
+      <div class="day">
+        <h1 id="dayTitle">Today</h1>
+        <div class="day-controls">
+          <button class="round" id="previous" aria-label="Previous day"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+          <input id="date" type="date" aria-label="Diary date">
+          <button class="round" id="next" aria-label="Next day"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+        </div>
+      </div>
+      <section class="totals" aria-label="Daily nutrition">
+        <div class="energy"><div><span class="caption">Energy</span><strong id="calories">0</strong> <small>kcal</small></div><img src="art/mascot.png" alt=""></div>
+        <div class="macro-bar" id="macroBar" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="macros">
+          <div class="protein"><div class="sticker"></div><strong id="protein">0 g</strong><small>Protein</small></div>
+          <div class="carbs"><div class="sticker"></div><strong id="carbs">0 g</strong><small>Carbs</small></div>
+          <div class="fat"><div class="sticker"></div><strong id="fat">0 g</strong><small>Fat</small></div>
+        </div>
+      </section>
+      <div class="actions">
+        <button class="pink" data-view="chat">Ask Claude</button>
+        <button id="manual">Add food</button>
+        <button data-view="past">Past meals</button>
+      </div>
+      <section class="food-list" aria-labelledby="foodHeading">
+        <h2 id="foodHeading">Food log</h2>
+        <div id="entries"></div>
+      </section>
+    </section>
+    <section id="chat" hidden>
+      <button class="back" data-view="diary">Back</button>
+      <div class="heading"><div><h1>Meal chat</h1><p class="model" id="model">Claude Sonnet 5.5</p></div><button id="newChat">New chat</button></div>
+      <div id="messages" aria-live="polite"></div>
+      <form id="chatForm">
+        <label class="sr-only" for="chatText">What did you eat?</label>
+        <textarea id="chatText" enterkeyhint="send" placeholder="What did you eat?" maxlength="4000" rows="2"></textarea>
+        <img id="preview" alt="Attached meal" hidden>
+        <div class="row">
+          <button type="button" id="choosePhoto">Add photo</button>
+          <button type="button" id="removePhoto" hidden>Remove photo</button>
+          <button class="pink" id="send" type="submit">Send</button>
+        </div>
+        <input type="file" id="photo" accept="image/*" hidden>
+      </form>
+      <p class="status" id="chatStatus" role="status"></p>
+    </section>
+    <section id="past" hidden>
+      <button class="back" data-view="diary">Back</button>
+      <h1>Past meals</h1>
+      <label class="sr-only" for="filter">Find past meals</label>
+      <input id="filter" type="search" placeholder="Find a meal">
+      <div id="history" class="food-list"></div>
+    </section>
+    <section id="preferences" hidden>
+      <button class="back" data-view="diary">Back</button>
+      <h1>Settings</h1>
+      <form id="claudeSettings" class="settings-card">
+        <h2>Claude</h2>
+        <p>Sonnet 5.5 uses Claude Console credits. Meal text and photos go directly to Claude.</p>
+        <label>API key <input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-api…"></label>
+        <button type="submit">Save key</button>
+        <button type="button" id="console">Claude Console</button>
+        <p class="status" id="apiStatus" role="status"></p>
+      </form>
+      <form id="syncSettings" class="settings-card">
+        <h2>Encrypted sync</h2>
+        <label>Server <input id="endpoint" type="url" placeholder="https://…" spellcheck="false"></label>
+        <label>Pairing key <input id="pairing" type="password" autocomplete="off" spellcheck="false"></label>
+        <div class="row">
+          <button type="submit">Sync now</button>
+          <button type="button" id="showKey">Show key</button>
+        </div>
+        <p class="status" id="syncStatus" role="status"></p>
+      </form>
+      <form id="reminders" class="settings-card" hidden>
+        <h2>Reminders</h2>
+        <label class="checkbox"><input type="checkbox" id="enabled"> Remind me to log</label>
+        <div class="row reminder-fields">
+          <label>Every <input type="number" id="interval" min="1" max="1440" required> min</label>
+          <label>From <input type="time" id="start" required></label>
+          <label>To <input type="time" id="end" required></label>
+        </div>
+        <button type="submit">Save reminders</button>
+        <button type="button" id="exactReminder">Precise alarms</button>
+        <p class="status" id="reminderStatus" role="status"></p>
+      </form>
+      <section class="settings-card" id="updates" hidden>
+        <h2>Updates</h2><button id="checkUpdate">Check for update</button>
+        <p class="status" id="updateStatus" role="status"></p>
+      </section>
+    </section>
+  </main>
+  <dialog id="editor">
+    <form id="foodForm">
+      <h2 id="editTitle">Add food</h2>
+      <label>Food <input id="label" maxlength="200" required></label>
+      <div class="food-fields">
+        <label>Calories <input id="kcal" type="number" min="0" max="20000" step="any" required></label>
+        <label>Protein (g) <input id="editProtein" type="number" min="0" max="2000" step="any" required></label>
+        <label>Carbs (g) <input id="editCarbs" type="number" min="0" max="2000" step="any" required></label>
+        <label>Fat (g) <input id="editFat" type="number" min="0" max="2000" step="any" required></label>
+      </div>
+      <label>Note <textarea id="note" maxlength="1000" rows="2"></textarea></label>
+      <div id="savedSources"></div>
+      <div class="row">
+        <button class="pink" type="submit">Save</button>
+        <button type="button" id="cancelEdit">Cancel</button>
+        <button type="button" id="deleteFood" hidden>Delete</button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="hug.mjs"></script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#292929" />
+    <title>Progress · Food and Weights</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23166534'/%3E%3Cg fill='white'%3E%3Crect x='5' y='8' width='6' height='16' rx='2'/%3E%3Crect x='21' y='8' width='6' height='16' rx='2'/%3E%3Crect x='10' y='14' width='12' height='4'/%3E%3C/g%3E%3C/svg%3E">
+    <link rel="stylesheet" href="/assets/app.css?v=5" />
+    <meta name="app-version" content="{{APP_VERSION}}">
+    <script src="/assets/telemetry.js"></script>
+    <script src="/assets/charts.js" defer></script>
+    <script type="module" src="/assets/progress.js"></script>
+  </head>
+  <body class="antialiased">
+    <main class="progress-page">
+      <header class="progress-heading"><div><p class="eyebrow">Food &amp; Weights</p><h1>Progress</h1><p class="progress-muted">The work, over time.</p></div><label class="progress-range">Show<select id="progress-range"><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select></label></header>
+      <p id="progress-status" class="progress-muted" role="status" aria-live="polite">Loading saved progress…</p>
+      <section class="progress-card" aria-labelledby="weight-title">
+        <div class="chart-heading"><div><p class="eyebrow">BODY WEIGHT</p><h2 id="weight-title">Daily weight</h2></div><strong id="weight-summary">—</strong></div>
+        <p id="weight-detail" class="progress-muted">Latest weigh-in each day · lb</p>
+        <div id="weight-chart" class="progress-chart" role="img" aria-label="Daily body weight in pounds"></div>
+        <p class="chart-caption">Latest weigh-in each day. The vertical scale follows your recorded weight; gaps mean no weigh-in.</p>
+      </section>
+      <section class="progress-card" aria-labelledby="lifting-title">
+        <div class="chart-heading"><div><p class="eyebrow">STRENGTH</p><h2 id="lifting-title">Lifting progress</h2></div><label class="progress-range">Measure<select id="lifting-metric"><option value="volume">Total volume</option><option value="load">Best-set weight</option></select></label></div>
+        <p id="lifting-detail" class="progress-muted">Total volume per exercise each day</p>
+        <div id="lifting-chart" class="progress-chart" role="img" aria-label="Total daily volume by exercise in kilogram repetitions"></div>
+        <p id="lifting-caption" class="chart-caption">Total volume = sum of weight × reps across all completed sets (kg·reps). Uses your logged weight per dumbbell. Planks and sets without added weight are excluded. Tap a legend item to hide or show an exercise.</p>
+      </section>
+      <section class="progress-card" aria-labelledby="calorie-title">
+        <div class="chart-heading"><div><p class="eyebrow">NUTRITION</p><h2 id="calorie-title">Daily calories</h2></div><strong id="calorie-summary">—</strong></div>
+        <p class="progress-muted">Calories logged</p>
+        <div id="calorie-chart" class="progress-chart" role="img" aria-label="Daily calories"></div>
+        <p class="chart-caption">Unlogged days are gaps, not zero intake. Today’s total updates as you add food.</p>
+      </section>
+    </main>
+    <nav class="bottom-nav" aria-label="Primary navigation"><div class="bottom-nav-inner"><a class="nav-item" href="/"><span aria-hidden="true">⌂</span><span>Today</span></a><a class="nav-item nav-item-active" href="/progress" aria-current="page"><span aria-hidden="true">↗</span><span>Progress</span></a></div></nav>
+  </body>
+</html>

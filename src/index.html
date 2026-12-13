@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#292929" />
+    <title>Today · Food and Weights</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23166534'/%3E%3Cg fill='white'%3E%3Crect x='5' y='8' width='6' height='16' rx='2'/%3E%3Crect x='21' y='8' width='6' height='16' rx='2'/%3E%3Crect x='10' y='14' width='12' height='4'/%3E%3C/g%3E%3C/svg%3E">
+    <link rel="stylesheet" href="/assets/app.css?v=5" />
+    <meta name="app-version" content="{{APP_VERSION}}">
+    <script src="/assets/telemetry.js"></script>
+    <script>
+      try {
+        const storedTheme = JSON.parse(localStorage.getItem("__Z_THEME__") || "{}");
+        document.documentElement.classList.add(storedTheme.layout || "z-layout-small");
+      } catch { document.documentElement.classList.add("z-layout-small"); }
+    </script>
+    <script src="/assets/app-day.js"></script>
+    <script src="/assets/htmx.min.js" defer></script>
+    <script src="/assets/nutrition.js" type="module"></script>
+    <script src="/assets/exercise-help.js" type="module"></script>
+  </head>
+  <body class="min-h-dvh antialiased">
+    <div id="day-notice" role="status" hidden><span id="day-notice-label"></span><button id="day-notice-today" type="button">Back to today</button></div>
+    <div class="app-shell">
+      <header class="flex items-start justify-between gap-4 px-1 pb-7 pt-3">
+        <div>
+          <p class="text-sm font-medium text-muted"><span id="today-date">Today</span></p>
+          <div class="flex flex-wrap items-center gap-2 mt-3">
+            <button id="food-prev-day" class="z-button z-button-ghost z-button-small" type="button" aria-label="Previous day">←</button>
+            <label class="nutrition-field"><span class="sr-only">Dashboard day</span><input id="food-log-date" type="date" autocomplete="off" required></label>
+            <button id="food-next-day" class="z-button z-button-ghost z-button-small" type="button" aria-label="Next day">→</button>
+            <button id="food-today" class="z-button z-button-ghost z-button-small" type="button">Today</button>
+          </div>
+          <h1 class="mt-1">Your day</h1>
+        </div>
+        <button class="z-button z-button-ghost z-button-icon mt-1" type="button" aria-label="Settings">
+          <svg aria-hidden="true" class="icon" viewBox="0 0 24 24">
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2Z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        </button>
+      </header>
+
+      <main class="space-y-8 pb-28">
+        <section id="today" class="nutrition-ui" aria-labelledby="nutrition-heading">
+          <article class="daily-nutrition">
+            <div class="nutrition-top">
+              <h2 id="nutrition-heading">Today's nutrition</h2>
+              <span id="protein-status">Loading saved food…</span>
+            </div>
+            <div class="nutrition-total">
+              <strong id="calorie-current">—</strong><span>kcal</span>
+            </div>
+            <button id="macro-toggle" class="nutrition-bar-button" type="button" aria-label="View daily macro details" aria-expanded="false" aria-controls="macro-details">
+              <span class="macro-track"><span id="daily-macro-fill" class="macro-fill" style="width:0%"></span></span>
+            </button>
+            <div class="nutrition-totals">
+              <div>
+                <span class="nutrition-label"><i class="macro-dot macro-protein" aria-hidden="true"></i>Protein</span>
+                <strong><span id="protein-current">—</span><span class="nutrition-unit"> g</span></strong>
+              </div>
+              <div>
+                <span class="nutrition-label"><i class="macro-dot macro-carbs" aria-hidden="true"></i>Carbs</span>
+                <strong><span id="carbs-current">—</span><span class="nutrition-unit"> g</span></strong>
+              </div>
+              <div>
+                <span class="nutrition-label"><i class="macro-dot macro-fat" aria-hidden="true"></i>Fat</span>
+                <strong><span id="fat-current">—</span><span class="nutrition-unit"> g</span></strong>
+              </div>
+            </div>
+            <p id="macro-details" class="nutrition-detail" hidden></p>
+          </article>
+        </section>
+
+
+        <section id="food" class="nutrition-ui" aria-labelledby="quick-log-heading">
+          <div class="section-heading">
+            <div>
+              <h2 id="quick-log-heading">Food</h2>
+            </div>
+          </div>
+
+          <div class="quick-food-list" id="quick-food-list"></div>
+          <template id="quick-food-template">
+            <article class="quick-food">
+              <h3></h3><p class="quick-food-portion"></p>
+              <div class="macro-track" aria-hidden="true"><div class="macro-fill"></div></div>
+              <p class="quick-food-grams"></p>
+              <button class="quick-food-add" type="button">+</button>
+            </article>
+          </template>
+          <form id="food-ai-form" class="mt-4">
+            <label class="nutrition-field">Describe what you ate or drank<textarea id="food-ai-text" maxlength="4000" rows="3" placeholder="I had 200 g chicken, some rice and a can of beer…"></textarea></label>
+            <input id="food-photo-input" type="file" accept="image/*" multiple hidden />
+            <button id="food-add-photos" class="z-button z-button-ghost z-button-small mt-2" type="button">Add photos</button>
+            <div id="food-photo-previews" class="mt-2 flex flex-wrap gap-2" aria-label="Attached food photos" hidden></div>
+            <p class="text-xs mt-2 text-muted">AI estimates portions and macros. Remove any entry that looks wrong.</p>
+            <label class="nutrition-field mt-3">Calories (kcal)<input id="food-extra-calories" type="number" inputmode="decimal" min="1" max="20000" step="any" placeholder="e.g. 200" aria-describedby="food-calories-help"></label>
+            <p id="food-calories-help" class="text-xs mt-2 text-muted">Use either field or both. These calories are added on top of the description; macros are not estimated for them.</p>
+            <button id="food-ai-submit" class="z-button z-button-default z-button-small mt-3" type="submit">Add food</button>
+            <div id="food-ai-loading" class="food-ai-loading" role="status" aria-label="Adding food" hidden><span class="food-ai-spinner" aria-hidden="true"></span></div>
+            <button id="food-ai-retry" class="z-button z-button-ghost z-button-small mt-2" type="button" hidden>Retry pending entries</button>
+            <p id="food-ai-status" class="text-sm mt-2" role="status" aria-live="polite"></p>
+          </form>
+          <p id="food-sync-status" class="mt-3 text-sm" role="status" aria-live="polite">Loading food…</p>
+          <button id="food-retry" class="z-button z-button-outline z-button-small" type="button" hidden>Retry saving</button>
+          <section class="logged-food-section" aria-labelledby="logged-food-heading">
+            <h3 id="logged-food-heading">Logged food</h3>
+            <div id="food-log-list" class="quick-food-list" aria-label="Food and drinks for selected day"></div>
+          </section>
+        </section>
+
+        <section id="workout" aria-labelledby="workout-heading">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Workout</p>
+              <h2 id="workout-heading">Workout session</h2>
+              <p class="mt-2 text-xs text-muted">Upper / lower split · Saturday rest</p>
+            </div>
+            <span id="workout-label" class="z-badge"></span>
+          </div>
+
+          <article class="z-card mt-4">
+            <div class="z-card-body p-5">
+              <div id="workout-list"></div>
+              <p id="workout-message" class="mt-3 text-xs text-muted" role="status" aria-live="polite"></p>
+            </div>
+          </article>
+        </section>
+
+        <section id="progress" aria-labelledby="progress-heading">
+          <div class="section-heading">
+            <h2 id="progress-heading">Progress</h2>
+          </div>
+
+          <article class="z-card mt-4 overflow-hidden">
+            <div class="z-card-body p-5">
+              <h3>Weight</h3>
+              <div class="weight-control mt-4">
+                <button id="weight-minus" type="button" aria-label="Decrease weight by half a pound">−</button>
+                <output id="weight-value" aria-live="polite">—</output>
+                <button id="weight-plus" type="button" aria-label="Increase weight by half a pound">+</button>
+              </div>
+              <button id="save-weight" class="z-button z-button-primary mt-4 w-full" type="button">Save weight</button>
+              <p id="weight-message" class="mt-3 text-xs text-muted" role="status" aria-live="polite"></p>
+            </div>
+          </article>
+
+          <article class="z-card mt-4 overflow-hidden">
+            <div class="z-card-body p-5">
+              <div class="flex items-start gap-4">
+                <div class="photo-icon" aria-hidden="true">
+                  <svg class="icon icon-large" viewBox="0 0 24 24">
+                    <path d="M14.5 4h-5L8 6H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3l-1.5-2Z" />
+                    <circle cx="12" cy="13" r="3" />
+                  </svg>
+                </div>
+                <div>
+                  <h3>Photos</h3>
+                  <p class="mt-1 text-sm leading-6 text-muted">
+                    Take a photo now and keep your visual timeline together.
+                  </p>
+                </div>
+              </div>
+
+              <div id="camera-stage" class="camera-stage mt-5" hidden>
+                <video id="camera-video" autoplay playsinline muted></video>
+                <img id="camera-preview" alt="Captured progress photo preview" hidden />
+                <canvas id="camera-canvas" hidden></canvas>
+              </div>
+
+              <div id="camera-controls" class="camera-controls mt-3" hidden>
+                <button id="cancel-camera" class="z-button z-button-ghost z-button-small" type="button">Cancel</button>
+                <button id="capture-photo" class="z-button z-button-primary" type="button">
+                  <span class="shutter-dot" aria-hidden="true"></span>
+                  Take photo
+                </button>
+                <button id="flip-camera" class="z-button z-button-ghost z-button-small" type="button">
+                  <svg aria-hidden="true" class="icon icon-small" viewBox="0 0 24 24">
+                    <path d="M20 7h-4V3M4 17h4v4M5.1 9A7 7 0 0 1 16 4l4 3M18.9 15A7 7 0 0 1 8 20l-4-3" />
+                  </svg>
+                  Flip
+                </button>
+              </div>
+
+              <div id="review-controls" class="grid grid-cols-2 gap-2 mt-3" hidden>
+                <button id="retake-photo" class="z-button z-button-outline" type="button">Retake</button>
+                <button id="save-photo" class="z-button z-button-primary" type="button">Save photo</button>
+              </div>
+
+              <div id="photo-grid" class="photo-grid mt-5" hidden></div>
+              <p id="photo-empty" class="photo-empty mt-5">No photos saved yet.</p>
+              <p id="photo-message" class="mt-3 text-xs text-muted" role="status" aria-live="polite"></p>
+
+              <button id="open-camera" class="z-button z-button-outline mt-4 w-full" type="button">
+                <svg aria-hidden="true" class="icon" viewBox="0 0 24 24">
+                  <path d="M14.5 4h-5L8 6H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3l-1.5-2Z" />
+                  <circle cx="12" cy="13" r="3" />
+                </svg>
+                Open camera
+              </button>
+            </div>
+          </article>
+        </section>
+
+      </main>
+    </div>
+
+    <div id="log-feedback" class="log-feedback" role="status" aria-live="polite" hidden>
+      <span id="log-feedback-text">Meal logged</span>
+      <button id="undo-log" type="button">Undo</button>
+    </div>
+
+    <nav class="bottom-nav" aria-label="Primary navigation">
+      <div class="bottom-nav-inner">
+        <a class="nav-item nav-item-active" href="#today" aria-current="page">
+          <svg aria-hidden="true" class="icon" viewBox="0 0 24 24">
+            <path d="M3 10.5 12 3l9 7.5" />
+            <path d="M5 9.5V21h14V9.5M9 21v-6h6v6" />
+          </svg>
+          <span>Today</span>
+        </a>
+        <a class="nav-item" href="/progress"><span aria-hidden="true">↗</span><span>Progress</span></a>
+      </div>
+    </nav>
+
+    <script type="module">
+      import { mountWorkout } from '/assets/workout-ui.js';
+      void mountWorkout();
+
+
+      const gramsPerPound = 453.59237;
+      const weightValue = document.getElementById("weight-value");
+      const weightMinus = document.getElementById("weight-minus");
+      const weightPlus = document.getElementById("weight-plus");
+      const saveWeightButton = document.getElementById("save-weight");
+      const weightMessage = document.getElementById("weight-message");
+      let selectedWeightLb = 150;
+      let pendingWeight;
+      const setWeightControlsDisabled = (disabled) => {
+        weightMinus.disabled = disabled;
+        weightPlus.disabled = disabled;
+        saveWeightButton.disabled = disabled;
+      };
+      setWeightControlsDisabled(true);
+      weightValue.textContent = '—';
+
+      const updateWeightControl = () => {
+        weightValue.textContent = `${selectedWeightLb.toFixed(1)} lb`;
+      };
+
+      weightMinus.addEventListener("click", () => {
+        selectedWeightLb = Math.max(45, selectedWeightLb - 0.5);
+        updateWeightControl();
+      });
+      weightPlus.addEventListener("click", () => {
+        selectedWeightLb = Math.min(770, selectedWeightLb + 0.5);
+        updateWeightControl();
+      });
+
+      const loadLatestWeight = async () => {
+        const response = await fetch("/api/weights", { headers: { Accept: "application/json" } });
+        if (!response.ok) throw new Error("Weight list request failed");
+        const data = await response.json();
+        const measurements = data.measurements
+          .filter(m => window.appDay.key(new Date(m.measuredAtMs)) <= window.appDay.day)
+          .sort((a, b) => b.measuredAtMs - a.measuredAtMs);
+        if (!measurements.length) {
+          updateWeightControl();
+          weightMessage.textContent = "No earlier weight recorded. Set your starting weight.";
+          setWeightControlsDisabled(false);
+          return;
+        }
+        const latest = measurements[0];
+        selectedWeightLb = Math.round((latest.weightGrams / gramsPerPound) * 10) / 10;
+        updateWeightControl();
+        weightMessage.textContent = `Last saved ${new Intl.DateTimeFormat(undefined, {
+          dateStyle: "medium",
+          timeStyle: "short",
+        }).format(new Date(latest.measuredAtMs))}.`;
+        setWeightControlsDisabled(false);
+      };
+
+      saveWeightButton.addEventListener("click", async () => {
+        setWeightControlsDisabled(true);
+        try {
+          const weightGrams = Math.round(selectedWeightLb * gramsPerPound);
+          // Retry the same measurement after a lost response; a successful save
+          // always starts a new timestamped record next time, never edits history.
+          if (!pendingWeight || pendingWeight.weightGrams !== weightGrams) {
+            pendingWeight = { id: crypto.randomUUID(), measuredAtMs: window.appDay.timestamp(), weightGrams };
+          }
+          const response = await fetch("/api/weights", {
+            method: "POST",
+            headers: {
+              "X-Weight-Id": pendingWeight.id,
+              "X-Measured-At-Ms": String(pendingWeight.measuredAtMs),
+              "X-Weight-Grams": String(pendingWeight.weightGrams),
+            },
+          });
+          if (!response.ok) throw new Error("Weight save request failed");
+          pendingWeight = undefined;
+          weightMessage.textContent = `${selectedWeightLb.toFixed(1)} lb saved for ${window.appDay.day}.`;
+        } catch {
+          weightMessage.textContent = "The weight could not be saved. Please retry.";
+        } finally {
+          setWeightControlsDisabled(false);
+        }
+      });
+      loadLatestWeight().catch(() => {
+        weightMessage.textContent = "The weight history is temporarily unavailable. Reload to retry.";
+      });
+
+      const photoGrid = document.getElementById("photo-grid");
+      const photoEmpty = document.getElementById("photo-empty");
+      const photoMessage = document.getElementById("photo-message");
+      const openCameraButton = document.getElementById("open-camera");
+      const cameraStage = document.getElementById("camera-stage");
+      const cameraVideo = document.getElementById("camera-video");
+      const cameraPreview = document.getElementById("camera-preview");
+      const cameraCanvas = document.getElementById("camera-canvas");
+      const cameraControls = document.getElementById("camera-controls");
+      const reviewControls = document.getElementById("review-controls");
+      const capturePhotoButton = document.getElementById("capture-photo");
+      const cancelCameraButton = document.getElementById("cancel-camera");
+      const flipCameraButton = document.getElementById("flip-camera");
+      const retakePhotoButton = document.getElementById("retake-photo");
+      const savePhotoButton = document.getElementById("save-photo");
+      let cameraStream;
+      let capturedPhoto;
+      let capturedAtMs;
+      let cameraFacingMode = "user";
+      let previewUrl;
+
+      const stopCamera = () => {
+        if (cameraStream) {
+          cameraStream.getTracks().forEach((track) => track.stop());
+          cameraStream = undefined;
+        }
+        cameraVideo.srcObject = null;
+      };
+
+      const resetCamera = () => {
+        stopCamera();
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = undefined;
+        capturedPhoto = undefined;
+        capturedAtMs = undefined;
+        cameraPreview.hidden = true;
+        cameraVideo.hidden = false;
+        cameraStage.hidden = true;
+        cameraControls.hidden = true;
+        reviewControls.hidden = true;
+        openCameraButton.hidden = false;
+      };
+
+      const openCamera = async () => {
+        if (!navigator.mediaDevices?.getUserMedia) {
+          photoMessage.textContent = "This browser does not provide an in-page camera.";
+          return;
+        }
+        stopCamera();
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = undefined;
+        capturedPhoto = undefined;
+        capturedAtMs = undefined;
+        try {
+          cameraStream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: {
+              facingMode: { ideal: cameraFacingMode },
+              width: { ideal: 1440 },
+              height: { ideal: 1920 },
+            },
+          });
+          cameraVideo.srcObject = cameraStream;
+          cameraVideo.classList.toggle("camera-mirrored", cameraFacingMode === "user");
+          cameraVideo.hidden = false;
+          cameraPreview.hidden = true;
+          cameraStage.hidden = false;
+          cameraControls.hidden = false;
+          reviewControls.hidden = true;
+          openCameraButton.hidden = true;
+          await cameraVideo.play();
+          photoMessage.textContent = "Camera ready. Nothing is uploaded until you press Save photo.";
+        } catch (error) {
+          resetCamera();
+          photoMessage.textContent =
+            error?.name === "NotAllowedError"
+              ? "Camera access was not allowed. You can enable it in this site’s permissions."
+              : "The camera could not be opened.";
+        }
+      };
+
+      const canvasBlob = (quality) =>
+        new Promise((resolve, reject) => {
+          cameraCanvas.toBlob(
+            (blob) => (blob ? resolve(blob) : reject(new Error("JPEG encoding failed"))),
+            "image/jpeg",
+            quality,
+          );
+        });
+
+      const renderPhotos = async () => {
+        const response = await fetch("/api/photos", { headers: { Accept: "application/json" } });
+        if (!response.ok) throw new Error("Photo list request failed");
+        const data = await response.json();
+        const photos = data.photos.filter(p => window.appDay.key(new Date(p.capturedAtMs)) === window.appDay.day);
+        photoGrid.replaceChildren();
+        photoGrid.hidden = photos.length === 0;
+        photoEmpty.hidden = photos.length > 0;
+
+        photos.forEach((photo) => {
+          const figure = document.createElement("figure");
+          figure.className = "photo-tile";
+          const image = document.createElement("img");
+          const captured = new Date(photo.capturedAtMs);
+          const uploaded = new Date(photo.uploadedAtMs);
+          const dateTime = new Intl.DateTimeFormat(undefined, {
+            dateStyle: "medium",
+            timeStyle: "short",
+          });
+          image.src = `/api/photos/${photo.id}`;
+          image.alt = `Progress photo captured ${dateTime.format(captured)}`;
+          image.loading = "lazy";
+
+          const caption = document.createElement("figcaption");
+          const captureTime = document.createElement("strong");
+          captureTime.textContent = dateTime.format(captured);
+          const uploadTime = document.createElement("span");
+          uploadTime.textContent = `Uploaded ${dateTime.format(uploaded)}`;
+          caption.append(captureTime, uploadTime);
+
+          const remove = document.createElement("button");
+          remove.dataset.telemetry = 'photo.remove';
+          remove.type = "button";
+          remove.className = "photo-remove";
+          remove.setAttribute("aria-label", `Remove ${image.alt.toLowerCase()}`);
+          remove.textContent = "×";
+          remove.addEventListener("click", async () => {
+            if (!window.confirm("Permanently remove this photo from the Worker?")) return;
+            const response = await fetch(`/api/photos/${photo.id}`, { method: "DELETE" });
+            if (!response.ok) {
+              photoMessage.textContent = "The photo could not be removed.";
+              return;
+            }
+            photoMessage.textContent = "Photo permanently removed.";
+            await renderPhotos();
+          });
+
+          figure.append(image, caption, remove);
+          photoGrid.append(figure);
+        });
+        if (photos.length) {
+          photoMessage.textContent = `${photos.length} photo${photos.length === 1 ? "" : "s"} stored in your Worker.`;
+        }
+      };
+
+      capturePhotoButton.addEventListener("click", async () => {
+        try {
+          const sourceWidth = cameraVideo.videoWidth;
+          const sourceHeight = cameraVideo.videoHeight;
+          if (!sourceWidth || !sourceHeight) throw new Error("Camera is not ready");
+          const scale = Math.min(1, 1600 / Math.max(sourceWidth, sourceHeight));
+          cameraCanvas.width = Math.round(sourceWidth * scale);
+          cameraCanvas.height = Math.round(sourceHeight * scale);
+          const context = cameraCanvas.getContext("2d");
+          if (cameraFacingMode === "user") {
+            context.translate(cameraCanvas.width, 0);
+            context.scale(-1, 1);
+          }
+          context.drawImage(cameraVideo, 0, 0, cameraCanvas.width, cameraCanvas.height);
+          capturedPhoto = await canvasBlob(0.82);
+          if (capturedPhoto.size > 1_500_000) capturedPhoto = await canvasBlob(0.68);
+          if (capturedPhoto.size > 1_500_000) {
+            throw new Error("The captured photo is too large");
+          }
+          capturedAtMs = window.appDay.timestamp();
+          stopCamera();
+          previewUrl = URL.createObjectURL(capturedPhoto);
+          cameraPreview.src = previewUrl;
+          cameraPreview.hidden = false;
+          cameraVideo.hidden = true;
+          cameraControls.hidden = true;
+          reviewControls.hidden = false;
+          photoMessage.textContent = "Review the photo, then save it to your Worker.";
+        } catch (error) {
+          photoMessage.textContent = error?.message || "The photo could not be captured.";
+        }
+      });
+
+      savePhotoButton.addEventListener("click", async () => {
+        if (!capturedPhoto || !capturedAtMs) return;
+        savePhotoButton.disabled = true;
+        savePhotoButton.textContent = "Saving…";
+        try {
+          const response = await fetch("/api/photos", {
+            method: "POST",
+            headers: {
+              "Content-Type": "image/jpeg",
+              "X-Photo-Id": crypto.randomUUID(),
+              "X-Captured-At-Ms": String(capturedAtMs),
+              "X-Photo-Width": String(cameraCanvas.width),
+              "X-Photo-Height": String(cameraCanvas.height),
+            },
+            body: capturedPhoto,
+          });
+          if (!response.ok) throw new Error(await response.text());
+          resetCamera();
+          photoMessage.textContent = "Photo saved to your Worker.";
+          await renderPhotos();
+        } catch (error) {
+          photoMessage.textContent = "The photo could not be saved. You can retry.";
+        } finally {
+          savePhotoButton.disabled = false;
+          savePhotoButton.textContent = "Save photo";
+        }
+      });
+
+      openCameraButton.addEventListener("click", openCamera);
+      cancelCameraButton.addEventListener("click", resetCamera);
+      retakePhotoButton.addEventListener("click", openCamera);
+      flipCameraButton.addEventListener("click", async () => {
+        cameraFacingMode = cameraFacingMode === "user" ? "environment" : "user";
+        await openCamera();
+      });
+      window.addEventListener("pagehide", stopCamera);
+
+      renderPhotos().catch(() => {
+        photoMessage.textContent = "The Worker photo gallery is temporarily unavailable.";
+      });
+
+    </script>
+  </body>
+</html>

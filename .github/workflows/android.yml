@@ -1,0 +1,81 @@
+name: Android
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+        with:
+          log-accepted-android-sdk-licenses: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: |
+          pnpm install --frozen-lockfile
+          pnpm test:hug
+          sdkmanager 'ndk;27.2.12479018' 'platforms;android-36' 'build-tools;35.0.0'
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - if: startsWith(github.ref, 'refs/tags/')
+        env:
+          SIGNING_STORE: ${{ secrets.HUG_ANDROID_KEYSTORE_BASE64 }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          test "v$(node -p 'require("./src-tauri/tauri.conf.json").version')" = "$TAG"
+          test -n "$SIGNING_STORE"
+          printf '%s' "$SIGNING_STORE" | base64 --decode > "$RUNNER_TEMP/hug.jks"
+          echo "HUG_ANDROID_KEYSTORE=$RUNNER_TEMP/hug.jks" >> "$GITHUB_ENV"
+      - env:
+          HUG_ANDROID_REPOSITORY: ${{ github.repository }}
+        run: pnpm android:prepare
+      - if: "!startsWith(github.ref, 'refs/tags/')"
+        run: |
+          pnpm build:android
+          cp "$(find src-tauri/gen/android -path '*debug*' -name '*.apk' -print -quit)" hug-debug.apk
+      - if: startsWith(github.ref, 'refs/tags/')
+        env:
+          HUG_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.HUG_ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          pnpm tauri android build --apk --target aarch64
+          cp "$(find src-tauri/gen/android -path '*release*' -name '*.apk' -print -quit)" hug-arm64.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify hug-arm64.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hug-android
+          path: hug-*.apk
+          if-no-files-found: error
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: hug-android
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Hug $TAG" --generate-notes hug-arm64.apk

@@ -1,0 +1,22 @@
+{
+  "name": "hug",
+  "private": true,
+  "scripts": {
+    "start": "wrangler dev --local --ip 127.0.0.1",
+    "styles": "tailwindcss -i assets/app.css -o static/app.css --minify",
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build:mac": "tauri build --debug --bundles app",
+    "android:prepare": "tauri android init --ci && node scripts/configure-android.mjs",
+    "build:android": "tauri android build --apk --debug --target aarch64",
+    "test:hug": "node --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "4.128.0",
+    "@tailwindcss/cli": "4.3.3",
+    "tailwindcss": "4.3.3",
+    "@tauri-apps/cli": "2.11.2"
+  },
+  "version": "0.1.1",
+  "packageManager": "pnpm@10.23.0"
+}

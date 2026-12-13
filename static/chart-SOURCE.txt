@@ -1,0 +1,4 @@
+0build v0.6.9 chart engine (ApexCharts), unchanged upstream distribution.
+Source: https://cdn.jsdelivr.net/gh/0builddotdev/0build@v0.6.9/dist/js/hwc/chart.iife.js
+Project: https://github.com/0builddotdev/0build
+ApexCharts licensing: https://apexcharts.com/license/

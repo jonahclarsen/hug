@@ -1,0 +1,13 @@
+name = "hug-diary-sync"
+main = "sync.mjs"
+compatibility_date = "2026-12-12"
+workers_dev = true
+preview_urls = false
+
+[[durable_objects.bindings]]
+name = "DIARY"
+class_name = "EncryptedDiary"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["EncryptedDiary"]
