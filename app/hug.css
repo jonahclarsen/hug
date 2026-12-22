@@ -80,6 +80,7 @@ label.checkbox, .reminder-fields { margin: 10px 0; }
 .settings-card h2, .settings-card label, .settings-card p:not(:empty) { margin-bottom: 9px; }
 .settings-card .status:not(:empty), .status { margin-top: 8px; }
 #filter { margin-top: 12px; }
+.more { width: 100%; margin-top: 8px; }
 dialog { width: min(410px, calc(100% - 24px)); max-height: 90vh; border: var(--line); border-radius: 17px; background: var(--paper); color: var(--ink); }
 dialog::backdrop { background: #321d2c88; }
 dialog label, dialog .row { margin-top: 9px; }

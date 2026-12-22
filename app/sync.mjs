@@ -34,7 +34,8 @@ export async function decryptDiary(envelope, key) {
   if (!envelope) return {};
   const [version, iv, data] = envelope.split('.');
   if (version !== 'v1' || !iv || !data) throw new Error('Unknown diary format.');
-  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromBase64Url(iv), additionalData }, key, fromBase64Url(data));
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromBase64Url(iv), additionalData }, key, fromBase64Url(data))
+    .catch(() => { throw new Error('This pairing key does not open the synced diary.'); });
   return JSON.parse(decoder.decode(plain));
 }
 export function mergeDiaries(a, b) {
