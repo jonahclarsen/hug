@@ -47,6 +47,8 @@ let entries = get('entries', {});
 let config = get('sync', { endpoint: '', code: '' });
 let apiKey = get('claude', '');
 let day = dateKey();
+let today = day;
+let historyLimit = 100;
 let view = 'diary';
 let editFood;
 let syncBusy = false;
@@ -63,7 +65,16 @@ function setChatBusy(busy) {
   for (const id of ['send', 'newChat', 'chatText', 'choosePhoto', 'removePhoto']) $(id).disabled = busy;
 }
 
+/** When the date changes, move on from yesterday unless another day was chosen. */
+function followToday() {
+  const previous = today;
+  today = dateKey();
+  if (today === previous) return;
+  if (day === previous) day = today;
+  renderDiary();
+}
 function dayTime() {
+  followToday();
   if (day === dateKey()) return Date.now();
   const date = dayStart(day);
   date.setHours(12);
@@ -83,16 +94,14 @@ function saveFood(food, id = crypto.randomUUID()) {
   const next = { ...entries, [id]: entry };
   set('entries', next);
   entries = next;
-  renderDiary();
-  renderHistory();
+  renderFoods();
   queueSync();
 }
 function deleteFood(food) {
   const next = { ...entries, [food.id]: change({ id: food.id, deleted: true }) };
   set('entries', next);
   entries = next;
-  renderDiary();
-  renderHistory();
+  renderFoods();
   queueSync();
 }
 function queueSync() {
@@ -116,8 +125,7 @@ async function sync() {
       if (needsUpload(merged, entries)) {
         set('entries', merged);
         entries = merged;
-        if (view === 'diary') renderDiary();
-        if (view === 'past') renderHistory();
+        renderFoods();
       }
       if (needsUpload(merged, remote)) {
         const encrypted = await encryptDiary(merged, key);
@@ -136,9 +144,21 @@ async function sync() {
     if (syncAgain) { syncAgain = false; queueSync(); }
   }
 }
+// Screens and the editor add one history entry, so Android's back button returns to the diary.
+function pushBack() {
+  if (!history.state?.hug) history.pushState({ hug: true }, '');
+}
+function popBack() {
+  if (history.state?.hug) history.back();
+}
 function show(name) {
+  followToday();
+  if (name === 'diary') popBack();
+  else pushBack();
+  if (name === view) return;
   view = name;
   for (const page of ['diary', 'chat', 'past', 'preferences']) $(page).hidden = page !== name;
+  historyLimit = 100;
   if (name === 'past') renderHistory();
   scrollTo(0, 0);
   if (name === 'chat' && !chatBusy) $('chatText').focus();
@@ -176,6 +196,10 @@ function renderDiary() {
   $('entries').replaceChildren(...foods.map(food => row(food, 'Edit', () => edit(food))));
   if (!foods.length) $('entries').append(element('p', 'Nothing logged yet.', 'empty'));
 }
+function renderFoods() {
+  renderDiary();
+  if (view === 'past') renderHistory();
+}
 function renderHistory() {
   const seen = new Set();
   const filter = $('filter').value.trim().toLocaleLowerCase();
@@ -185,11 +209,16 @@ function renderHistory() {
     seen.add(key);
     return true;
   });
-  $('history').replaceChildren(...foods.map(food => row(food, 'Log again', () => {
+  $('history').replaceChildren(...foods.slice(0, historyLimit).map(food => row(food, 'Log again', () => {
     const { id, eatenAtMs, changedAt, change: version, ...data } = food;
     saveFood(data);
     show('diary');
   })));
+  if (foods.length > historyLimit) {
+    const more = makeButton('Show more', () => { historyLimit += 100; renderHistory(); });
+    more.className = 'more';
+    $('history').append(more);
+  }
   if (!foods.length) $('history').append(element('p', 'No matching meals.', 'empty'));
 }
 function edit(food) {
@@ -199,8 +228,10 @@ function edit(food) {
   $('note').value = food?.note ?? '';
   editFields.forEach((input, i) => { input.value = food ? Math.round(food[fields[i]] * 100) / 100 : ''; });
   $('deleteFood').hidden = !food;
+  status('deleteFood', 'Delete');
   $('savedSources').replaceChildren(...(food?.details?.length ? [sourceDetails(food)] : []));
   $('editor').showModal();
+  pushBack();
 }
 function openSource(url) {
   if (invoke) return invoke('open_link', { url });
@@ -283,13 +314,19 @@ $('previous').onclick = () => changeDate(-1);
 $('next').onclick = () => changeDate(1);
 $('date').onchange = event => { if (event.currentTarget.value) day = event.currentTarget.value; renderDiary(); };
 $('manual').onclick = () => edit(null);
-$('filter').oninput = renderHistory;
+$('filter').oninput = () => { historyLimit = 100; renderHistory(); };
 $('cancelEdit').onclick = () => $('editor').close();
+$('editor').addEventListener('close', popBack);
+addEventListener('popstate', () => {
+  if (history.state?.hug) return;
+  if ($('editor').open) $('editor').close();
+  show('diary');
+});
 $('deleteFood').onclick = () => {
-  if (editFood && confirm(`Delete ${editFood.label}?`)) {
-    deleteFood(editFood);
-    $('editor').close();
-  }
+  // confirm() never opens in the Mac's web view, so ask on the button itself.
+  if ($('deleteFood').textContent === 'Delete') { status('deleteFood', 'Tap again to delete'); return; }
+  deleteFood(editFood);
+  $('editor').close();
 };
 $('foodForm').onsubmit = event => {
   event.preventDefault();
@@ -345,6 +382,7 @@ $('chatForm').onsubmit = async event => {
   if (chatBusy || (!message && !photo)) return;
   if (!apiKey || !invoke) { status('chatStatus', 'Add a Claude Console API key in Settings.'); return; }
   if (turns.length >= 14) { status('chatStatus', 'Start a new chat to continue.'); return; }
+  followToday();
   const picture = photo;
   const targetDate = day;
   const next = { role: 'user', text: message || 'Research the food in this photo.', photo: picture };
@@ -402,6 +440,7 @@ $('syncSettings').onsubmit = async event => {
   event.preventDefault();
   const code = $('pairing').value.trim();
   const endpoint = $('endpoint').value.trim();
+  if (code && !endpoint) { status('syncStatus', 'Enter the server address.'); return; }
   try { if (code) await deriveKeys(code); }
   catch { status('syncStatus', 'Check your Hug pairing key.'); return; }
   config = { endpoint, code };
@@ -451,17 +490,16 @@ if (!get('sync', null) && invoke && !android) {
     void sync();
   }).catch(() => {});
 }
+if (history.state) history.replaceState(null, '');
 renderDiary();
 void sync();
 setInterval(() => {
-  if (view === 'diary' && $('dayTitle').textContent === 'Today' && day !== dateKey()) {
-    day = dateKey();
-    renderDiary();
-  }
+  followToday();
   void sync();
 }, 30000);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) {
+    followToday();
     void sync();
     void checkUpdate?.('auto-update');
   }

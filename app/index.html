@@ -110,7 +110,7 @@
   <dialog id="editor">
     <form id="foodForm">
       <h2 id="editTitle">Add food</h2>
-      <label>Food <input id="label" maxlength="200" required></label>
+      <label>Food <input id="label" maxlength="200" pattern=".*\S.*" title="Enter a food name" required></label>
       <div class="food-fields">
         <label>Calories <input id="kcal" type="number" min="0" max="20000" step="any" required></label>
         <label>Protein (g) <input id="editProtein" type="number" min="0" max="2000" step="any" required></label>

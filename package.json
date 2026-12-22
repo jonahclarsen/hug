@@ -9,10 +9,12 @@
     "build:mac": "tauri build --debug --bundles app",
     "android:prepare": "tauri android init --ci && node scripts/configure-android.mjs",
     "build:android": "tauri android build --apk --debug --target aarch64",
-    "test:hug": "node --test tests/*.test.mjs"
+    "test:hug": "node --test tests/*.test.mjs",
+    "test:ui": "node --test tests/ui/*.test.mjs"
   },
   "devDependencies": {
     "wrangler": "4.128.0",
+    "playwright-core": "1.65.0",
     "@tailwindcss/cli": "4.3.3",
     "tailwindcss": "4.3.3",
     "@tauri-apps/cli": "2.11.2"
